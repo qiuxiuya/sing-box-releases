@@ -153,6 +153,7 @@ jobs:
               and (.source_sha | test("^[0-9a-f]{40}$"))
               and (.built_at | type == "string" and length > 0)
               and (.build.cli | type == "boolean")
+              and ((if (.build | has("darwin")) then .build.darwin else true end) | type == "boolean")
               and (.build.android_gui | type == "boolean")
               and (.build.windows_gui | type == "boolean")
               and (.build.linux_gui | type == "boolean")
@@ -173,6 +174,7 @@ jobs:
             echo "source_sha=$(jq -r '.source_sha' "$manifest")"
             echo "built_at=$(jq -r '.built_at' "$manifest")"
             echo "build_cli=$(jq -r '.build.cli' "$manifest")"
+            echo "build_darwin=$(jq -r 'if (.build | has("darwin")) then .build.darwin else true end' "$manifest")"
             echo "build_android_gui=$(jq -r '.build.android_gui' "$manifest")"
             echo "build_windows_gui=$(jq -r '.build.windows_gui' "$manifest")"
             echo "build_linux_gui=$(jq -r '.build.linux_gui' "$manifest")"
@@ -440,7 +442,7 @@ jobs:
           method: sendFile
 
       - name: Post sing-box Darwin CLI to channel
-        if: env.TELEGRAM_CONFIGURED == 'true' && steps.manifest.outputs.build_cli == 'true'
+        if: env.TELEGRAM_CONFIGURED == 'true' && steps.manifest.outputs.build_cli == 'true' && steps.manifest.outputs.build_darwin == 'true'
         uses: xireiki/channel-post@v2
         with:
           chat_id: ${{ secrets.CHAT_ID }}

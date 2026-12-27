@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: true
+      build_darwin:
+        description: 'Build Darwin CLI'
+        required: false
+        type: boolean
+        default: true
       build_android_gui:
         description: 'Build Android'
         required: false
@@ -231,49 +236,6 @@ jobs:
             legacy_win7: true
             legacy_name: windows-7
             naive: false
-          - platform: darwin
-            arch: arm64
-            os: macos-latest
-            goos: darwin
-            goarch: arm64
-            goamd64: ''
-            binary: sing-box
-            artifact_name: binary-darwin-arm64
-            cgo: '1'
-            naive: true
-          - platform: darwin
-            arch: amd64
-            os: macos-latest
-            goos: darwin
-            goarch: amd64
-            goamd64: v1
-            binary: sing-box
-            artifact_name: binary-darwin-amd64
-            cgo: '1'
-            naive: true
-          - platform: darwin
-            arch: amd64v3
-            os: macos-latest
-            goos: darwin
-            goarch: amd64
-            goamd64: v3
-            binary: sing-box
-            artifact_name: binary-darwin-amd64v3
-            cgo: '1'
-            naive: true
-          - platform: darwin
-            arch: amd64
-            os: macos-latest
-            goos: darwin
-            goarch: amd64
-            goamd64: v1
-            binary: sing-box
-            artifact_name: binary-darwin-amd64-legacy-macos-10.13
-            legacy_macos: true
-            legacy_name: macos-10.13
-            macos_deployment_target: '10.13'
-            cgo: '1'
-            naive: false
           - platform: android
             arch: 386
             os: ubuntu-26.04
@@ -329,7 +291,7 @@ jobs:
             cgo: '1'
             cc_triple: 'aarch64-linux-android23'
             naive: true
-    steps:
+    steps: &cli_steps
       - name: Setup Go for Darwin
         if: matrix.platform == 'darwin' && matrix.legacy_macos != true
         uses: actions/setup-go@v6
@@ -657,6 +619,61 @@ jobs:
         with:
           name: ${{ matrix.artifact_name }}
           path: sing-box/dist/*
+
+  build_cli_darwin:
+    if: ${{ github.event.inputs.build_cli == 'true' && github.event.inputs.build_darwin == 'true' }}
+    name: Build CLI ${{ matrix.platform }}-${{ matrix.arch }} ${{ matrix.variant || matrix.legacy_name }}
+    runs-on: ${{ matrix.os }}
+    needs: resolve_source
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - platform: darwin
+            arch: arm64
+            os: macos-latest
+            goos: darwin
+            goarch: arm64
+            goamd64: ''
+            binary: sing-box
+            artifact_name: binary-darwin-arm64
+            cgo: '1'
+            naive: true
+          - platform: darwin
+            arch: amd64
+            os: macos-latest
+            goos: darwin
+            goarch: amd64
+            goamd64: v1
+            binary: sing-box
+            artifact_name: binary-darwin-amd64
+            cgo: '1'
+            naive: true
+          - platform: darwin
+            arch: amd64v3
+            os: macos-latest
+            goos: darwin
+            goarch: amd64
+            goamd64: v3
+            binary: sing-box
+            artifact_name: binary-darwin-amd64v3
+            cgo: '1'
+            naive: true
+          - platform: darwin
+            arch: amd64
+            os: macos-latest
+            goos: darwin
+            goarch: amd64
+            goamd64: v1
+            binary: sing-box
+            artifact_name: binary-darwin-amd64-legacy-macos-10.13
+            legacy_macos: true
+            legacy_name: macos-10.13
+            macos_deployment_target: '10.13'
+            cgo: '1'
+            naive: false
+    steps: *cli_steps
 
   build_android_library:
     if: ${{ github.event.inputs.build_android_gui == 'true' }}
@@ -1553,6 +1570,7 @@ jobs:
     needs:
       - resolve_source
       - build_cli
+      - build_cli_darwin
       - build_android_library
       - build_android
       - build_windows_library
@@ -1564,6 +1582,7 @@ jobs:
         needs.resolve_source.result == 'success' &&
         (inputs.build_cli || inputs.build_android_gui || inputs.build_windows_gui || inputs.build_linux_gui) &&
         (!inputs.build_cli || needs.build_cli.result == 'success') &&
+        (!inputs.build_cli || !inputs.build_darwin || needs.build_cli_darwin.result == 'success') &&
         (!inputs.build_android_gui || (needs.build_android_library.result == 'success' && needs.build_android.result == 'success')) &&
         (!inputs.build_windows_gui || (needs.build_windows_library.result == 'success' && needs.build_windows_gui.result == 'success')) &&
         (!inputs.build_linux_gui || needs.build_linux_gui.result == 'success')
@@ -1634,6 +1653,7 @@ jobs:
             --argjson run_id "${{ github.run_id }}" \
             --argjson run_attempt "${{ github.run_attempt }}" \
             --argjson build_cli "${{ inputs.build_cli }}" \
+            --argjson build_darwin "${{ inputs.build_darwin }}" \
             --argjson build_android_gui "${{ inputs.build_android_gui }}" \
             --argjson build_windows_gui "${{ inputs.build_windows_gui }}" \
             --argjson build_linux_gui "${{ inputs.build_linux_gui }}" \
@@ -1651,6 +1671,7 @@ jobs:
               built_at: $built_at,
               build: {
                 cli: $build_cli,
+                darwin: $build_darwin,
                 android_gui: $build_android_gui,
                 windows_gui: $build_windows_gui,
                 linux_gui: $build_linux_gui
