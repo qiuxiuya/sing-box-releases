@@ -58,17 +58,17 @@ jobs:
           case "$CHANNEL" in
             testing)
               workflow='.github/workflows/build-testing.yml'
-              target_branch='reF1nd-testing'
+              target_branch='qiuxiuya-testing'
               build_info_file='testing-build-info.json'
               ;;
             stable)
               workflow='.github/workflows/build-stable.yml'
-              target_branch='reF1nd-stable'
+              target_branch='qiuxiuya-stable'
               build_info_file='stable-build-info.json'
               ;;
             oldstable)
               workflow='.github/workflows/build-oldstable.yml'
-              target_branch='reF1nd-oldstable'
+              target_branch='qiuxiuya-oldstable'
               build_info_file='oldstable-build-info.json'
               ;;
             *)
